@@ -8,10 +8,11 @@ import java.text.Normalizer
  */
 object Lexicon {
     private const val DEVANAGARI_DIGITS = "०१२३४५६७८९"
+    private const val BENGALI_DIGITS = "০১২৩৪৫৬৭৮৯"
     private val AM_PM = Regex("""\b([ap])\.\s?m\b\.?""")
     private val PUNCTUATION = Regex("""[^\p{L}\p{M}\p{N}:+\s]""")
     private val LEADING_PHRASES = listOf("can you", "could you", "would you", "will you", "can u")
-    private val LEADING = setOf("hey", "hi", "ok", "okay", "jarvis", "please", "plz", "pls", "kindly", "zara", "jara", "mujhe")
+    private val LEADING = setOf("hey", "hi", "ok", "okay", "jarvis", "forge", "please", "plz", "pls", "kindly", "zara", "jara", "mujhe")
     private val TRAILING = setOf("please", "plz", "pls", "na", "yaar", "jaldi", "now", "abhi")
 
     /** Devanagari spellings are matched without nukta, so keys and input go through [devKey]. */
@@ -49,7 +50,11 @@ object Lexicon {
         "फोटो" to "photos", "फोटोज" to "photos", "फोन" to "phone", "मैसेज" to "messages", "मैसेजेस" to "messages", "प्ले" to "play",
         "स्टोर" to "store", "नेटफ्लिक्स" to "netflix", "अमेज़न" to "amazon", "अमेजन" to "amazon", "पेटीएम" to "paytm", "फोनपे" to "phonepe",
         "ट्विटर" to "twitter", "स्नैपचैट" to "snapchat", "घड़ी" to "clock", "घडी" to "clock",
-    ).mapKeys { devKey(it.key) }
+
+        
+        // Bengali (Bangla) — same Roman keys as the Hindi entries above.
+        "খোলো" to "kholo", "খোল" to "kholo", "চালু" to "chalu", "শুরু" to "shuru", "বন্ধ" to "band", "করো" to "karo", "কর" to "kar", "দাও" to "do", "দিন" to "do", "চালাও" to "chalao", "বাজাও" to "bajao", "থামাও" to "roko", "থামো" to "roko", "বাড়াও" to "badhao", "কমাও" to "ghatao", "কম" to "kam", "জ্বালাও" to "jalao", "নেভাও" to "bujhao", "লাগাও" to "lagao", "দেখাও" to "dikhao", "বলো" to "batao", "বলুন" to "batao", "কল" to "call", "ডায়াল" to "dial", "পেছনে" to "peeche", "উপরে" to "upar", "নিচে" to "neeche", "স্ক্রল" to "scroll", "স্ক্রিনশট" to "screenshot", "খোঁজো" to "khojo", "খুঁজে" to "dhundo", "কী" to "kya", "কি" to "kya", "কত" to "kitne", "আজ" to "aaj", "বাজে" to "baje", "আওয়াজ" to "awaaz", "ভলিউম" to "volume", "মিউট" to "mute", "টর্চ" to "torch", "ফ্ল্যাশলাইট" to "flashlight", "গান" to "gaana", "পরের" to "agla", "আগের" to "pichla", "টাইমার" to "timer", "অ্যালার্ম" to "alarm", "মিনিট" to "minute", "ঘণ্টা" to "ghanta", "সেকেন্ড" to "second", "সকাল" to "subah", "সন্ধ্যা" to "shaam", "রাত" to "raat", "দুপুর" to "dopahar", "সময়" to "time", "ব্যাটারি" to "battery", "ওয়াইফাই" to "wifi", "ব্লুটুথ" to "bluetooth", "ফোর্জ" to "forge", "ইউটিউব" to "youtube", "হোয়াটসঅ্যাপ" to "whatsapp", "ইনস্টাগ্রাম" to "instagram", "ফেসবুক" to "facebook", "ক্রোম" to "chrome", "ক্যামেরা" to "camera", "সেটিং" to "settings", "সেটিংস" to "settings", "গুগল" to "google", "ম্যাপ" to "maps", "জিমেইল" to "gmail", "টেলিগ্রাম" to "telegram", "স্পটিফাই" to "spotify", "ক্যালকুলেটর" to "calculator", "গ্যালারি" to "gallery", "ছবি" to "photos", "ফোন" to "phone", "মেসেজ" to "messages", "প্লে" to "play", "স্টোর" to "store", "নেটফ্লিক্স" to "netflix", "ঘড়ি" to "clock", ).mapKeys { devKey(it.key) 
+    
 
     /** Lower-case, no punctuation, Devanagari words and digits turned into Roman, single spaces. */
     fun normalize(raw: String): String {
@@ -57,15 +62,22 @@ object Lexicon {
         t = buildString(t.length) {
             for (c in t) {
                 val d = DEVANAGARI_DIGITS.indexOf(c)
-                append(if (d >= 0) '0' + d else c)
+                val b = if (d >= 0) -1 else BENGALI_DIGITS.indexOf(c)
+                append(when {
+                    d >= 0 -> '0' + d
+                    b >= 0 -> '0' + b
+                    else -> c
+                })
             }
         }
         t = AM_PM.replace(t) { "${it.groupValues[1]}m" }
         t = PUNCTUATION.replace(t, " ")
         return t.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ") { WORDS[it] ?: it }
+        
     }
 
     /** [normalize] plus politeness words dropped from the start and end ("hey jarvis, can you open youtube please"). */
+    
     fun clean(raw: String): String {
         val words = normalize(raw).split(' ').filter { it.isNotEmpty() }.toMutableList()
         var changed = true
@@ -86,4 +98,6 @@ object Lexicon {
 
     /** True if the text contains Devanagari letters. */
     fun hasDevanagari(text: String) = text.any { it in '\u0900'..'\u097F' }
+    /** True if the text contains Bengali letters. */
+    fun hasBengali(text: String) = text.any { it in '\u0980'..'\u09FF' }
 }
