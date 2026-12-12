@@ -3,15 +3,18 @@ package com.jarvis.assistant.persona
 import java.util.Locale
 
 /**
- * The language Jarvis answers in. Its voices speak English, so answers are always English: in Hindi mode only the
- * listening changes (Google's Hindi recognizer), never the reply. Models are told so explicitly, because a request,
- * a remembered note or the screen (Hindi video titles, say) containing Hindi otherwise makes them switch.
+ * The language Forge answers in. Bengali is the default: answers are spoken in
+ * Bengali script. English stays available for users who pick it; in Hindi mode
+ * only the listening changes (Google's Hindi recognizer), never the reply.
  */
 object ReplyLanguage {
 
-    /** One line for the model, given with every request. [speechLanguage] is "en" or "hi" (see Settings). */
+    /** One line for the model, given with every request. [speechLanguage] is "bn", "en" or "hi" (see Settings). */
     fun instruction(speechLanguage: String): String =
-        if (speechLanguage == "hi") {
+        if (speechLanguage == "bn") {
+            "The user speaks Bengali (Bangla), sometimes written in Roman letters (Banglish). Understand it, and always answer in Bengali script (Bangla). " +
+                "Keep English names, app names and numbers in English. Keep answers short by default."
+        } else if (speechLanguage == "hi") {
             "The user may speak Hindi or Hinglish. Understand it, but always answer in English, in Latin letters, " +
                 "because your voice speaks English only."
         } else {
@@ -23,6 +26,7 @@ object ReplyLanguage {
      * phone's language, so a phone set to Hindi heard English commands as Hindi.
      */
     fun recognizerTag(speechLanguage: String, phone: Locale = Locale.getDefault()): String = when {
+        speechLanguage == "bn" -> "bn-BD"
         speechLanguage == "hi" -> "hi-IN"
         else -> englishTag(phone)
     }
