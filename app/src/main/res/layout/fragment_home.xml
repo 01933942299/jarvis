@@ -181,7 +181,7 @@
             android:paddingHorizontal="12dp"
             android:textColor="@color/text_dim"
             android:textSize="15sp"
-            tools:text="Say &quot;Hey Jarvis&quot;" />
+            tools:text="Say &quot;Hey Forge&quot;" />
 
         <TextView
             android:id="@+id/lastResult"
