@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_create">ইভেন্ট তৈরি করুন</string>
+    <string name="plan_review">আপনার পরিকল্পনা দেখুন</string>
+    <string name="plan_title">ইভেন্টের নাম</string>
+    <string name="plan_place">জায়গা</string>
+    <string name="plan_packing">যা নিতে হবে</string>
+    <string name="plan_choose_date">তারিখ বেছে নিন</string>
+    <string name="plan_choose_time">স্থানীয় সময় বেছে নিন</string>
+    <string name="plan_confirm_date">তারিখ নিশ্চিত করুন · %1$s</string>
+    <string name="plan_confirm_time">“%1$s”-এর স্থানীয় সময় বেছে নিন</string>
+    <string name="plan_open">ক্যালেন্ডারে ইভেন্ট খুলুন</string>
+    <string name="plan_reminder">প্যাকিং রিমাইন্ডারের খসড়া · ৩০ মিনিট আগে</string>
+    <string name="plan_bring">%1$s নিন</string>
+    <string name="plan_calendar_review">প্রতিটি খসড়া দেখুন, যেকোনো অ্যালার্ট বেছে নিন, আর ক্যালেন্ডারে সেভ করুন।</string>
+    <string name="plan_no_calendar">কোনো ক্যালেন্ডার অ্যাপ এই খসড়া খুলতে পারেনি। আপনার এডিট এখনো আছে।</string>
+    <string name="plan_clock_gap">ঘড়ি এই স্থানীয় সময় এড়িয়ে যায়। অন্য সময় বেছে নিন।</string>
+    <string name="plan_clock_overlap">এই সময় দুইবার আসে। UTC অফসেট বেছে নিন।</string>
+    <string name="plan_reopen">মেসেজ দেখতে আবার Create event খুলুন।</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_topics">চেষ্টা করুন “টেক্সট সাইজ কীভাবে বদলাবো দেখাও”, “ডার্ক মোড ব্যবহার করো”, বা “Clock-এর নোটিফিকেশন বদলাও”।</string>
+    <string name="guide_name_app">কোন অ্যাপ বদলাতে চান তার নাম বলুন। যেমন, “Clock-এর নোটিফিকেশন কীভাবে বদলাবো দেখাও”।</string>
+    <string name="guide_dark">সেটিং বদলাতে হাইলাইট করা Dark theme কন্ট্রোল ট্যাপ করুন।</string>
+    <string name="guide_dark_find">Display-তে Dark theme বা Dark mode খুঁজে স্ক্রল করুন।</string>
+    <string name="guide_font_page">টেক্সট সাইজ সেটিংস খুলতে হাইলাইট করা সারি ট্যাপ করুন।</string>
+    <string name="guide_font_find">Font size বা Display size and text খুঁজুন। দরকার হলে স্ক্রল করুন।</string>
+    <string name="guide_font_slider">প্রিভিউ আরামদায়ক না হওয়া পর্যন্ত হাইলাইট করা Font size স্লাইডার টানুন।</string>
+    <string name="guide_notifications">এই অ্যাপের নোটিফিকেশন চালু বা বন্ধ করতে হাইলাইট করা সুইচ ট্যাপ করুন।</string>
+    <string name="guide_notifications_find">এই অ্যাপের নোটিফিকেশনের মূল সুইচ খুঁজুন।</string>
+    <string name="guide_changed">সেটিং বদলে গেছে। এই স্ক্রিনে আবার বদলাতে পারবেন।</string>
+    <string name="guide_unavailable">এই ফোনে ওই সেটিংস পেজ খুলতে পারিনি।</string>
+    <string name="guide_ended">গাইড শেষ।</string>
+</resources>

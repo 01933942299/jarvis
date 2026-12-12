@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_to_jarvis">ফোর্জে শেয়ার করুন</string>
+    <string name="share_passage">শেয়ার করা লেখা</string>
+    <string name="share_read">জোরে পড়ুন</string>
+    <string name="share_summarize">সারাংশ করুন</string>
+    <string name="share_reply">উত্তরের খসড়া করুন</string>
+    <string name="share_summary">সারাংশ</string>
+    <string name="share_draft">উত্তরের খসড়া</string>
+    <string name="share_copy">কপি করুন</string>
+    <string name="share_copied">কপি হয়েছে।</string>
+    <string name="share_empty">অন্য অ্যাপে কিছু লেখা সিলেক্ট করে ফোর্জে শেয়ার করুন।</string>
+    <string name="share_too_long">সর্বোচ্চ ৬৪,০০০ অক্ষর সিলেক্ট করে আবার শেয়ার করুন।</string>
+    <string name="share_unlock">চালিয়ে যেতে ফোন আনলক করুন।</string>
+    <string name="share_need_voice">অফলাইন মোডে জোরে পড়তে ফোর্জের সেটিংসে Kokoro ভয়েস ডাউনলোড করুন।</string>
+    <string name="share_voice_failed">ভয়েস এই লেখা পড়তে পারেনি। ফোর্জে ভয়েস সেটিংস দেখুন।</string>
+    <string name="share_reading">জোরে পড়া হচ্ছে…</string>
+    <string name="share_summarizing">সারাংশ করা হচ্ছে…</string>
+    <string name="share_drafting">উত্তরের খসড়া করা হচ্ছে…</string>
+    <string name="share_need_model">ফোনের মডেল উত্তর দিতে পারেনি। ফোর্জের সেটিংসে মডেল চালু আর ডাউনলোড আছে কি না দেখুন, বা ছোট অংশ সিলেক্ট করুন।</string>
+    <string name="share_model_failed">কোনো মডেল উত্তর দেয়নি। মডেল সেটিংস দেখুন বা ছোট অংশ সিলেক্ট করুন।</string>
+    <string name="share_stopped">থেমে গেছে।</string>
+</resources>

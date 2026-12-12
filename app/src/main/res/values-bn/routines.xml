@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routines">রুটিন</string>
+    <string name="routine_create">নিজের তৈরি করুন</string>
+    <string name="routine_edit">রুটিন এডিট করুন</string>
+    <string name="routine_edit_named">%1$s এডিট করুন</string>
+    <string name="routine_run">চালান</string>
+    <string name="routine_run_named">%1$s চালান</string>
+    <string name="routine_name">রুটিনের নাম</string>
+    <string name="routine_add">অ্যাকশন যোগ করুন</string>
+    <string name="routine_add_notes">আপনার নোটস অ্যাপ যোগ করুন</string>
+    <string name="routine_preview">প্রিভিউ দেখে সেভ করুন</string>
+    <string name="routine_name_needed">এমন নাম লিখুন যা ফোর্জকে বলতে পারবেন।</string>
+    <string name="routine_steps_needed">অন্তত একটি অ্যাকশন যোগ করুন।</string>
+    <string name="routine_duplicate">এই নামে আরেকটি রুটিন আছে।</string>
+    <string name="routine_step_row">%1$d। %2$s</string>
+    <string name="routine_delete_ask">“%1$s” রুটিন মুছে ফেলবেন?</string>
+    <string name="routine_change">অ্যাকশন বদলান</string>
+    <string name="routine_up">উপরে নিন</string>
+    <string name="routine_down">নিচে নিন</string>
+    <string name="routine_remove">ধাপ সরান</string>
+    <string name="routine_action">অ্যাকশন বেছে নিন</string>
+    <string name="routine_volume">মিডিয়া ভলিউম (%)</string>
+    <string name="routine_timer">টাইমার (মিনিট)</string>
+    <string name="routine_app">অ্যাপ খুলুন</string>
+    <string name="routine_volume_value">মিডিয়া ভলিউম %1$d%% করুন</string>
+    <string name="routine_timer_value">%1$d মিনিটের টাইমার চালু করুন</string>
+    <string name="routine_app_value">%1$s খুলুন</string>
+    <string name="routine_range">%1$d থেকে %2$d-এর মধ্যে সংখ্যা লিখুন।</string>
+    <string name="routine_no_apps">খোলার মতো কোনো অ্যাপ নেই।</string>
+    <string name="routine_app_missing">বাছাই করা অ্যাপ এই ফোনে আর নেই।</string>
+    <string name="routine_stopped">রুটিন থেমে গেছে।</string>
+    <string name="routine_progress">%2$d ধাপের মধ্যে %1$d নম্বর ধাপ। %3$s।</string>
+    <string name="routine_failed">%1$s %2$s</string>
+    <string name="routine_continue_hint">এই ধাপ এড়িয়ে বাকি চালাতে “continue routine” বলুন বা লিখুন, থামাতে “cancel” বলুন।</string>
+    <string name="routine_done">%1$s শেষ হয়েছে।</string>
+    <plurals name="routine_partial">
+        <item quantity="one">%1$s শেষ হয়েছে। %2$d ধাপ এড়ানো হয়েছে।</item>
+        <item quantity="other">%1$s শেষ হয়েছে। %2$d ধাপ এড়ানো হয়েছে।</item>
+    </plurals>
+    <string name="routine_busy">আরেকটি কাজ এখনো স্ক্রিন ব্যবহার করছে। একটু পর আবার চেষ্টা করুন।</string>
+    <string name="routine_not_paused">চালিয়ে যাওয়ার মতো থামানো রুটিন নেই।</string>
+    <string name="routine_not_found">ওই রুটিন খুঁজে পাইনি। Home → Routines-এ নাম দেখুন।</string>
+    <string name="routine_voice_hint">রুটিনের নাম বলুন বা Home-এ লিখুন।</string>
+    <string name="routine_volume_failed">Android অনুরোধ করা মিডিয়া ভলিউম সেট করতে পারেনি।</string>
+</resources>
