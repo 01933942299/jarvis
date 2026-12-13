@@ -63,7 +63,7 @@ jobs:
           python3 scripts/check-apk-abis.py debug
 
       - name: Prepare Forge APK
-        run: cp app/build/outputs/apk/debug/app-universal-debug.apk "${GITHUB_REF_NAME}-debug.apk"
+        run: cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk "${GITHUB_REF_NAME}-debug.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -74,6 +74,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "${GITHUB_REF_NAME}-debug.apk" \
+          gh release upload "${GITHUB_REF_NAME}" "${GITHUB_REF_NAME}-debug.apk" --clobber || gh release create "${GITHUB_REF_NAME}" "${GITHUB_REF_NAME}-debug.apk" \
             --title "Forge ${GITHUB_REF_NAME}" \
             --notes "Forge — Bengali-first personal AI voice assistant for Android (based on the open-source Jarvis app). Install: allow 'Install unknown apps' for your browser, then open the APK. Setup: add your own FREE Gemini API key in the app (Models page) — the key stays on your phone, never in this build. Then grant microphone, phone control (Accessibility) and Unrestricted battery, and download the voice models over Wi-Fi on first run. Warning: to control apps, Forge reads the screen through Accessibility. Only install builds from this repository."
