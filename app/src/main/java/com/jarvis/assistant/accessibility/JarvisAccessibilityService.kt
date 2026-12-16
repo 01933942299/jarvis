@@ -35,6 +35,14 @@ class JarvisAccessibilityService : AccessibilityService() {
     private data class ReviewedClick(val node: AccessibilityNodeInfo, val clicked: CountDownLatch = CountDownLatch(1))
     @Volatile private var review: ReviewedClick? = null
 
+    private class PendingGesture {
+        val finished = CountDownLatch(1)
+        var completed = false
+        var succeeded = false
+    }
+    private val gestureLock = Any()
+    private var activeGesture: PendingGesture? = null
+
     /** The task island shown at the top of the screen while Jarvis works. */
     val island by lazy { com.jarvis.assistant.ui.TaskIsland(this) }
 
@@ -86,6 +94,7 @@ class JarvisAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        cancelGesture()
         runCatching { island.hide() }
         runCatching { bubble.hide() }
         runCatching { getSharedPreferences("jarvis", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(bubbleSetting) }
@@ -206,18 +215,69 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long): Boolean =
         gesture(Path().apply { moveTo(x1, y1); lineTo(x2, y2) }, durationMs)
 
+    /**
+     * Stops Forge from waiting for the active gesture. Android does not expose a way to recall a gesture
+     * already dispatched to the screen; the task's stale checks prevent subsequent actions from running.
+     */
+    fun cancelGesture() {
+        val pending = synchronized(gestureLock) {
+            activeGesture?.also {
+                it.completed = true
+                activeGesture = null
+            }
+        }
+        pending?.finished?.countDown()
+    }
+
     private fun gesture(path: Path, durationMs: Long): Boolean {
         requireUnlocked()
-        val latch = CountDownLatch(1)
-        var ok = false
         val desc = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, durationMs)).build()
-        val dispatched = dispatchGesture(desc, object : GestureResultCallback() {
-            override fun onCompleted(gestureDescription: GestureDescription?) { ok = true; latch.countDown() }
-            override fun onCancelled(gestureDescription: GestureDescription?) { latch.countDown() }
-        }, null)
-        if (!dispatched) return false
-        latch.await(durationMs + 3000, TimeUnit.MILLISECONDS)
-        return ok
+        val pending = PendingGesture()
+        synchronized(gestureLock) {
+            // Serialize gestures; callers normally do this under JarvisService's UI lock.
+            if (activeGesture != null) return false
+            activeGesture = pending
+        }
+        val dispatched = try {
+            dispatchGesture(desc, object : GestureResultCallback() {
+                private fun finish(succeeded: Boolean) {
+                    val ownsRegistration = synchronized(gestureLock) {
+                        if (activeGesture !== pending || pending.completed) false
+                        else {
+                            pending.completed = true
+                            pending.succeeded = succeeded
+                            activeGesture = null
+                            true
+                        }
+                    }
+                    if (ownsRegistration) pending.finished.countDown()
+                }
+
+                override fun onCompleted(gestureDescription: GestureDescription?) = finish(true)
+                override fun onCancelled(gestureDescription: GestureDescription?) = finish(false)
+            }, null)
+        } catch (e: RuntimeException) {
+            synchronized(gestureLock) {
+                if (activeGesture === pending) activeGesture = null
+                pending.completed = true
+            }
+            return false
+        }
+        if (!dispatched) {
+            synchronized(gestureLock) {
+                if (activeGesture === pending) activeGesture = null
+                pending.completed = true
+            }
+            return false
+        }
+        val finishedInTime = pending.finished.await(durationMs + 3000, TimeUnit.MILLISECONDS)
+        synchronized(gestureLock) {
+            if (!finishedInTime && activeGesture === pending) {
+                activeGesture = null
+                pending.completed = true
+            }
+            pending.completed && pending.succeeded
+        }
     }
 
     /** The person performs the final click. A matching event resumes observation exactly once. */

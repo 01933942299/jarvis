@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -83,7 +84,8 @@ class CommandListener(private val context: Context) {
                 finish(text?.let { Outcome.Success(it) } ?: Outcome.NoSpeech)
             }
             override fun onError(error: Int) {
-                if (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)) {
                     if (languageIndex + 1 < languages.size) {
                         completed = true
                         destroyRecognizer(r)

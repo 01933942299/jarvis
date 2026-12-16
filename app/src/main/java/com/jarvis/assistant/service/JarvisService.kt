@@ -332,7 +332,6 @@ class JarvisService : Service() {
     /** What to do when the current speech ends naturally (also run if it's stopped from the island). */
     private var afterSpeech: (() -> Unit)? = null
     private var speechId = 0
-    private var noSpeechRetries = 0
     /** Increases with every task; a result from a task that was interrupted is never spoken. */
     @Volatile private var taskId = 0
     @Volatile private var activeSession: ChatSession? = null
