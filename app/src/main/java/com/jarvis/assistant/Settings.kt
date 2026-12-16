@@ -89,6 +89,22 @@ data class ProviderConfig(
 class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
 
+    init {
+        migratePreferencesIfNeeded()
+    }
+
+    /** Versioned migration entry point. v2.0 has no preference format changes; values are preserved. */
+    private fun migratePreferencesIfNeeded() {
+        val storedVersion = prefs.getInt(KEY_APP_VERSION, 0)
+        if (storedVersion < CURRENT_SETTINGS_VERSION) {
+            migrate(storedVersion, CURRENT_SETTINGS_VERSION)
+            prefs.edit().putInt(KEY_APP_VERSION, CURRENT_SETTINGS_VERSION).apply()
+        }
+    }
+
+    /** Future migrations belong here; deliberately no-op until a stored format actually changes. */
+    private fun migrate(fromVersion: Int, toVersion: Int) = Unit
+
     var maxSteps: Int
         get() = prefs.getInt("max_steps", 40)
         set(v) = prefs.edit().putInt("max_steps", v).apply()
@@ -346,6 +362,8 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putBoolean("model_download_mobile", v).apply()
 
     companion object {
+        private const val KEY_APP_VERSION = "settings_version"
+        private const val CURRENT_SETTINGS_VERSION = 2
         const val DEFAULT_TERMUX_SCRIPT = "/data/data/com.termux/files/home/.jarvis/start-llama.sh"
     }
 }

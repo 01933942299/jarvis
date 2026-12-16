@@ -247,7 +247,10 @@ class JarvisService : Service() {
                     update("Say \"${settings.wakePromptPhrase}\"")
                 }
             }
-            ACTION_LISTEN -> if (state == State.IDLE) onWakeWord()
+            ACTION_LISTEN -> {
+                // A repeated tap must not cancel and replace an already active recognizer.
+                if (state != State.LISTENING_COMMAND) onWakeWord()
+            }
             ACTION_TOGGLE_ISLAND -> settings.showIsland = !settings.showIsland // applied by the preference listener
         }
         return START_STICKY
@@ -329,6 +332,7 @@ class JarvisService : Service() {
     /** What to do when the current speech ends naturally (also run if it's stopped from the island). */
     private var afterSpeech: (() -> Unit)? = null
     private var speechId = 0
+    private var noSpeechRetries = 0
     /** Increases with every task; a result from a task that was interrupted is never spoken. */
     @Volatile private var taskId = 0
     @Volatile private var activeSession: ChatSession? = null
@@ -428,6 +432,7 @@ class JarvisService : Service() {
      * "Yes?" if they pause; for a [followUp] it waits quietly for a few seconds and gives up silently.
      */
     private fun listen(promptIfQuiet: Boolean, followUp: Boolean = false, interrupted: Boolean = false) {
+        if (!followUp) noSpeechRetryUsed = false
         state = State.LISTENING_COMMAND
         update("Listening…")
         speaker.warmUp() // load the voice now, so the reply has no delay
@@ -450,11 +455,59 @@ class JarvisService : Service() {
             update("Unlock Jarvis and type your command, or install offline English recognition.")
         } else {
             voice.stop() // Google's recognizer needs the microphone
-            val heard: (String?) -> Unit = { text -> onHeard(text, followUp) }
             val listenOnline = {
-                if (!locked && settings.aiMode != AiMode.OFFLINE) google.listen(googleLanguage(), heard) else heard(null)
+                if (locked || settings.aiMode == AiMode.OFFLINE) {
+                    state = State.IDLE
+                    update("ফোন আনলক করে আবার চেষ্টা করুন")
+                    say("ফোনটি আনলক করে আবার বলুন।", public = true) { resumeListening() }
+                } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    handleGoogleOutcome(CommandListener.Outcome.PermissionDenied, followUp)
+                } else {
+                    google.listen(googleLanguage(), onPartial = { partial ->
+                        main.post { if (state == State.LISTENING_COMMAND) island { it.listening({ partial }, { voice.level }) } }
+                    }) { outcome -> main.post { handleGoogleOutcome(outcome, followUp) } }
+                }
             }
             if (followUp) listenOnline() else say(wakePrompt(), then = listenOnline)
+        }
+    }
+
+    private var noSpeechRetryUsed = false
+
+    private fun handleGoogleOutcome(outcome: CommandListener.Outcome, followUp: Boolean) {
+        if (state != State.LISTENING_COMMAND || destroyed) return
+        when (outcome) {
+            is CommandListener.Outcome.Success -> { noSpeechRetryUsed = false; onHeard(outcome.text, followUp) }
+            CommandListener.Outcome.NoSpeech -> {
+                if (!noSpeechRetryUsed && !followUp) {
+                    noSpeechRetryUsed = true
+                    say("আবার বলুন তো।", public = true) { listen(promptIfQuiet = false, followUp = true) }
+                } else if (settings.speechLanguage == "bn") {
+                    state = State.IDLE
+                    update("আবার চেষ্টা করুন")
+                    say("কথা শুনতে পাইনি। পরে আবার চেষ্টা করুন।", public = true) { island { it.hide() }; resumeListening() }
+                } else onHeard(null, followUp)
+            }
+            CommandListener.Outcome.PermissionDenied -> {
+                state = State.IDLE
+                update("মাইক্রোফোনের অনুমতি দিন")
+                say("Forge ব্যবহার করতে মাইক্রোফোনের অনুমতি দিন। অ্যাপের সেটিংসে গিয়ে অনুমতিটি চালু করুন।", public = true) { resumeListening() }
+            }
+            CommandListener.Outcome.NoInternet -> {
+                state = State.IDLE
+                update("ইন্টারনেট সংযোগ পরীক্ষা করুন")
+                say("ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।", public = true) { island { it.hide() }; resumeListening() }
+            }
+            CommandListener.Outcome.RecognizerUnavailable -> {
+                state = State.IDLE
+                update("ভয়েস টাইপিং চালু করুন")
+                say("ফোনে Google ভয়েস টাইপিং চালু আছে কি না দেখুন, তারপর আবার চেষ্টা করুন।", public = true) { island { it.hide() }; resumeListening() }
+            }
+            is CommandListener.Outcome.Error -> {
+                state = State.IDLE
+                update("আবার চেষ্টা করুন")
+                say("কথা বুঝতে সমস্যা হচ্ছে। একটু পরে আবার বলুন।", public = true) { island { it.hide() }; resumeListening() }
+            }
         }
     }
 
@@ -652,6 +705,9 @@ class JarvisService : Service() {
         taskId++ // anything still working for the old foreground id is now stale
         activeSession?.cancel()
         activeSession = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching { JarvisAccessibilityService.instance?.cancelGesture() }
+        }
         cancelAck()
         return outcome?.message() ?: getString(R.string.routine_stopped).takeIf { wasPaused }
     }
@@ -1007,6 +1063,12 @@ class JarvisService : Service() {
 
     private fun deliverNow(task: String, id: Int, result0: AgentResult, keepInHistory: Boolean, via: String) {
         if (destroyed || isStale(id)) return
+        val lowerSummary = result0.summary.lowercase()
+        val localizedSummary = if (lowerSummary.contains("screenshot") &&
+            listOf("fail", "unavailable", "cannot", "couldn't", "turned off", "secure").any { lowerSummary.contains(it) }) {
+            "নিরাপত্তার কারণে এই অ্যাপের স্ক্রিনশট নেওয়া যায়নি। অন্য অ্যাপের স্ক্রিনে চেষ্টা করুন।"
+        } else result0.summary
+        val localizedResult = if (localizedSummary == result0.summary) result0 else result0.copy(summary = localizedSummary)
         // The first interaction of the day carries a greeting: "Good morning, sir. Opened YouTube."
         val streamer = streamerFor?.takeIf { it.first == id }?.second
         streamerFor = null
@@ -1014,7 +1076,7 @@ class JarvisService : Service() {
         // A streamed answer was already spoken piece by piece, so the greeting and notes are kept for the next reply.
         val prefix = if (streamed) null else greeting.takePrefix()
         val note = if (streamed) null else pendingNote.also { pendingNote = null }
-        val result = AgentResult(result0.success, listOfNotNull(prefix, note, result0.summary).joinToString(" "))
+        val result = AgentResult(localizedResult.success, listOfNotNull(prefix, note, localizedResult.summary).joinToString(" "))
         lastResult = result.summary.takeUnless { locked }
         if (keepInHistory && !locked && settings.aiMode != AiMode.OFFLINE) remember(task, result.summary)
         if (streamed) {
@@ -1141,9 +1203,23 @@ class JarvisService : Service() {
             if (isStale(id)) session.cancel()
         }
         override fun status(text: String) {
-            main.post {
-                if (!destroyed && !isStale(id)) update(text)
+            val shown = when {
+                text.startsWith("Thinking with") -> "ভাবছি…"
+                text.startsWith("Looking at the screen") -> "স্ক্রিন দেখছি…"
+                text.startsWith("Opening ") -> "খুলছি: " + text.substringAfter("Opening ").substringBefore("…")
+                text.startsWith("Typing") -> "লিখছি…"
+                text.startsWith("Long press ") -> "চেপে ধরছি…"
+                text.startsWith("Swipe ") -> "সোয়াইপ করছি…"
+                text.startsWith("Scroll ") -> "স্ক্রল করছি…"
+                text.startsWith("Press key ") -> "চাপ দিচ্ছি…"
+                text.startsWith("Tap ") -> "ট্যাপ করছি…"
+                text.startsWith("Waiting") -> "অপেক্ষা করছি…"
+                text.startsWith("Asking:") || text.startsWith("Asking you") -> "প্রশ্ন করছি…"
+                text.contains("failed, switching to") -> "অন্য মডেল ব্যবহার করছি…"
+                text.startsWith("স্ক্রিনশট নেওয়া যায়নি") -> text
+                else -> "কাজ করছি…"
             }
+            main.post { if (!destroyed && !isStale(id)) update(shown) }
         }
         override fun ask(question: String): String? {
             val latch = CountDownLatch(1)
@@ -1166,7 +1242,19 @@ class JarvisService : Service() {
                     if (isCancelled) got(null)
                     else if (useOfflineAsr) voice.listenForCommand(10_000) { got(it) }
                     else if (settings.aiMode == AiMode.OFFLINE) got(null)
-                    else { voice.stop(); google.listen(googleLanguage()) { got(it); if (voice.hasWakeWord) voice.start() } }
+                    else { voice.stop(); google.listen(googleLanguage(), onPartial = { partial ->
+                        main.post { if (!isCancelled) island { it.listening({ partial }, { voice.level }) } }
+                    }) { result ->
+                        when (result) {
+                            is CommandListener.Outcome.Success -> got(result.text)
+                            CommandListener.Outcome.NoSpeech -> say("আবার বলুন তো।", public = true) { got(null) }
+                            CommandListener.Outcome.PermissionDenied -> say("Forge ব্যবহার করতে মাইক্রোফোনের অনুমতি দিন। অ্যাপের সেটিংসে গিয়ে অনুমতিটি চালু করুন।", public = true) { got(null) }
+                            CommandListener.Outcome.NoInternet -> say("ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।", public = true) { got(null) }
+                            CommandListener.Outcome.RecognizerUnavailable -> say("ফোনে Google ভয়েস টাইপিং চালু আছে কি না দেখুন।", public = true) { got(null) }
+                            is CommandListener.Outcome.Error -> say("কথা বুঝতে সমস্যা হচ্ছে। একটু পরে আবার বলুন।", public = true) { got(null) }
+                        }
+                        if (voice.hasWakeWord) voice.start()
+                    } }
                 }
             }
             // Give up after a minute, or straight away if the task is stopped.

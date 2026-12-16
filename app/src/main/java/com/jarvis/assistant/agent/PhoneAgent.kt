@@ -284,6 +284,9 @@ class PhoneAgent(
             ToolOutput(call.id, "$message\n\n$screen", imageJpeg = image)
         } catch (e: Exception) {
             host.recordStep("Could not finish the ${call.name.replace('_', ' ')} step.")
+            if (call.name == "look_at_screen") {
+                host.status("স্ক্রিনশট নেওয়া যায়নি। কিছু অ্যাপ নিরাপত্তার কারণে স্ক্রিনশট আটকায়।")
+            }
             Log.w(TAG, "tool ${call.name} failed", e)
             ToolOutput(call.id, "Failed: ${e.message}\n\n${observe(a11y)}", isError = true)
         }

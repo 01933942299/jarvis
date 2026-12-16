@@ -148,7 +148,7 @@ class JarvisAccessibilityService : AccessibilityService() {
             }
 
             override fun onFailure(errorCode: Int) {
-                error = "screenshot failed (code $errorCode)"
+                error = "screenshot could not be captured; a secure window may block it (error code $errorCode)"
                 latch.countDown()
             }
         })

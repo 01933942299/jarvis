@@ -14,8 +14,8 @@ android {
         applicationId = "com.jarvis.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.3.0"
+        versionCode = 3
+        versionName = "2.0.0"
     }
 
     splits {
@@ -29,22 +29,46 @@ android {
 
     // Release signing comes from environment variables (set by the release workflow from repository
     // secrets). Without them, release builds are unsigned and only debug builds can be installed.
-    val keystore = System.getenv("JARVIS_KEYSTORE")
+    val keystore = System.getenv("FORGE_KEYSTORE")
+    val signingValues = mapOf(
+        "FORGE_KEYSTORE" to keystore,
+        "FORGE_KEYSTORE_PASSWORD" to System.getenv("FORGE_KEYSTORE_PASSWORD"),
+        "FORGE_KEY_ALIAS" to System.getenv("FORGE_KEY_ALIAS"),
+        "FORGE_KEY_PASSWORD" to System.getenv("FORGE_KEY_PASSWORD"),
+    )
+    val signingConfigured = signingValues.values.all { !it.isNullOrBlank() }
     signingConfigs {
-        if (keystore != null) {
+        if (signingConfigured) {
             create("release") {
-                storeFile = file(keystore)
-                storePassword = System.getenv("JARVIS_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("JARVIS_KEY_ALIAS")
-                keyPassword = System.getenv("JARVIS_KEY_PASSWORD")
+                storeFile = file(keystore!!)
+                storePassword = signingValues.getValue("FORGE_KEYSTORE_PASSWORD")
+                keyAlias = signingValues.getValue("FORGE_KEY_ALIAS")
+                keyPassword = signingValues.getValue("FORGE_KEY_PASSWORD")
             }
+        }
+    }
+
+    val validateForgeReleaseSigning by tasks.registering {
+        doLast {
+            val missing = signingValues.filterValues { it.isNullOrBlank() }.keys
+            if (missing.isNotEmpty()) {
+                throw GradleException("Release signing is required; configure all FORGE_* signing environment variables.")
+            }
+            if (!file(keystore!!).isFile) {
+                throw GradleException("The configured release keystore file does not exist.")
+            }
+        }
+    }
+    tasks.configureEach {
+        if (name != "validateForgeReleaseSigning" && name.contains("Release", ignoreCase = true)) {
+            dependsOn(validateForgeReleaseSigning)
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            if (keystore != null) signingConfig = signingConfigs.getByName("release")
+            if (signingConfigured) signingConfig = signingConfigs.getByName("release")
         }
     }
     // Lists the app's languages so Android 13+ offers Jarvis under Settings > Apps > Language.
