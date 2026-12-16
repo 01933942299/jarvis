@@ -356,7 +356,8 @@ class JarvisService : Service() {
             main.postDelayed({ voice.muted = false; then() }, if (bargeIn) 0L else 150L)
         }
         island { it.speaking(text) { speaker.level() } }
-        speaker.speak(text) { if (id == speechId) finishSpeech() }
+        speaker.speak(text) { main.post { if (id == speechId) finishSpeech() } }
+        main.postDelayed({ if (id == speechId && afterSpeech != null) finishSpeech() }, 4_000L)
     }
 
     private fun finishSpeech() {
@@ -464,10 +465,18 @@ class JarvisService : Service() {
                 } else {
                     google.listen(googleLanguage(), onPartial = { partial ->
                         main.post { if (state == State.LISTENING_COMMAND) island { it.listening({ partial }, { voice.level }) } }
+                    }, onReady = {
+                        main.post {
+                            if (state == State.LISTENING_COMMAND && !destroyed) {
+                                update("শুনছি… বলুন")
+                                island { it.listening({ "শুনছি… বলুন" }, { voice.level }) }
+                            }
+                        }
                     }) { outcome -> main.post { handleGoogleOutcome(outcome, followUp) } }
                 }
             }
-            if (followUp) listenOnline() else say(wakePrompt(), then = listenOnline)
+            val startOnline = { main.postDelayed({ if (state == State.LISTENING_COMMAND) listenOnline() }, 300L) }
+            if (followUp) startOnline() else say(wakePrompt(), then = startOnline)
         }
     }
 
@@ -499,13 +508,15 @@ class JarvisService : Service() {
             }
             CommandListener.Outcome.RecognizerUnavailable -> {
                 state = State.IDLE
-                update("ভয়েস টাইপিং চালু করুন")
-                say("ফোনে Google ভয়েস টাইপিং চালু আছে কি না দেখুন, তারপর আবার চেষ্টা করুন।", public = true) { island { it.hide() }; resumeListening() }
+                val reason = "স্পিচ শনাক্তকরণ পরিষেবা পাওয়া যায়নি (কোড নেই)"
+                update(reason)
+                say(reason, public = true) { island { it.hide() }; resumeListening() }
             }
             is CommandListener.Outcome.Error -> {
                 state = State.IDLE
-                update("আবার চেষ্টা করুন")
-                say("কথা বুঝতে সমস্যা হচ্ছে। একটু পরে আবার বলুন।", public = true) { island { it.hide() }; resumeListening() }
+                val reason = google.diagnostic(outcome)
+                update(reason)
+                say(reason, public = true) { island { it.hide() }; resumeListening() }
             }
         }
     }
@@ -1250,7 +1261,7 @@ class JarvisService : Service() {
                             CommandListener.Outcome.PermissionDenied -> say("Forge ব্যবহার করতে মাইক্রোফোনের অনুমতি দিন। অ্যাপের সেটিংসে গিয়ে অনুমতিটি চালু করুন।", public = true) { got(null) }
                             CommandListener.Outcome.NoInternet -> say("ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।", public = true) { got(null) }
                             CommandListener.Outcome.RecognizerUnavailable -> say("ফোনে Google ভয়েস টাইপিং চালু আছে কি না দেখুন।", public = true) { got(null) }
-                            is CommandListener.Outcome.Error -> say("কথা বুঝতে সমস্যা হচ্ছে। একটু পরে আবার বলুন।", public = true) { got(null) }
+                            is CommandListener.Outcome.Error -> say(google.diagnostic(result), public = true) { got(null) }
                         }
                         if (voice.hasWakeWord) voice.start()
                     } }

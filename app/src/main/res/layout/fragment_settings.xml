@@ -219,6 +219,26 @@
                     app:iconGravity="textStart"
                     tools:ignore="HardcodedText" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/voiceTestButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:text="ভয়েস পরীক্ষা"
+                    app:cornerRadius="12dp"
+                    tools:ignore="HardcodedText" />
+
+                <TextView
+                    android:id="@+id/voiceTestResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/text_dim"
+                    android:textIsSelectable="true"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/voiceError"
                     android:layout_width="match_parent"

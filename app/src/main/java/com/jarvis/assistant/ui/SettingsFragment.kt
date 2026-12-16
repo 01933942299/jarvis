@@ -1,6 +1,8 @@
 package com.jarvis.assistant.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
@@ -12,6 +14,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.widget.doAfterTextChanged
+import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import com.jarvis.assistant.ai.Endpoints
 import androidx.fragment.app.Fragment
 import com.jarvis.assistant.CLOUD_VOICES
@@ -21,6 +25,7 @@ import com.jarvis.assistant.Settings
 import com.jarvis.assistant.databinding.FragmentSettingsBinding
 import com.jarvis.assistant.voice.Kokoro
 import com.jarvis.assistant.voice.Speaker
+import com.jarvis.assistant.voice.CommandListener
 
 class SettingsFragment : Fragment() {
 
@@ -29,6 +34,10 @@ class SettingsFragment : Fragment() {
     private lateinit var settings: Settings
     private val refreshers = mutableListOf<() -> Unit>()
     private var preview: Speaker? = null
+    private var voiceTest: CommandListener? = null
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceTest() else showVoiceTestResult("মাইক্রোফোনের অনুমতি দেওয়া হয়নি (কোড ৯)")
+    }
     private val onDownload: () -> Unit = { refreshers.forEach { it() } }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
@@ -62,6 +71,11 @@ class SettingsFragment : Fragment() {
             ui.speedLabel.text = speedText(v)
         }
         ui.previewButton.setOnClickListener { previewVoice() }
+        ui.voiceTestButton.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startVoiceTest()
+            } else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
         showVoiceSection()
 
         var previousVoiceUrl = ui.cloudUrl.text.toString()
@@ -153,6 +167,8 @@ class SettingsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        voiceTest?.cancel()
+        voiceTest = null
         super.onDestroyView()
         preview?.stop()
         preview = null
@@ -196,6 +212,34 @@ class SettingsFragment : Fragment() {
     }
 
     private fun speedText(v: Float) = getString(R.string.voice_speed, v)
+
+    private fun startVoiceTest() {
+        val listener = voiceTest ?: CommandListener(requireContext()).also { voiceTest = it }
+        ui.voiceTestButton.isEnabled = false
+        showVoiceTestResult("শুনছি… বলুন")
+        listener.listen("bn", onPartial = { partial ->
+            if (_ui != null) showVoiceTestResult("শুনছি… $partial")
+        }, onReady = {
+            if (_ui != null) showVoiceTestResult("শুনছি… বলুন")
+        }) { outcome ->
+            if (_ui == null) return@listen
+            ui.voiceTestButton.isEnabled = true
+            when (outcome) {
+                is CommandListener.Outcome.Success -> showVoiceTestResult("শোনা হয়েছে: ${outcome.text}")
+                CommandListener.Outcome.NoSpeech -> showVoiceTestResult("কোনো কথা শোনা যায়নি (কোড ৭)")
+                CommandListener.Outcome.PermissionDenied -> showVoiceTestResult("মাইক্রোফোনের অনুমতি নেই (কোড ৯)")
+                CommandListener.Outcome.NoInternet -> showVoiceTestResult("ইন্টারনেট সংযোগে সমস্যা হয়েছে (কোড ২/১)")
+                CommandListener.Outcome.RecognizerUnavailable -> showVoiceTestResult("স্পিচ শনাক্তকরণ পরিষেবা পাওয়া যায়নি (কোড নেই)")
+                is CommandListener.Outcome.Error -> showVoiceTestResult(listener.diagnostic(outcome))
+            }
+        }
+    }
+
+    private fun showVoiceTestResult(message: String) {
+        val binding = _ui ?: return
+        binding.voiceTestResult.text = message
+        binding.voiceTestResult.visibility = View.VISIBLE
+    }
 
     private fun previewVoice() {
         saveCloudFields()
