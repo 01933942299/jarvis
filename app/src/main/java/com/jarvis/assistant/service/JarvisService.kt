@@ -475,7 +475,7 @@ class JarvisService : Service() {
                     }) { outcome -> main.post { handleGoogleOutcome(outcome, followUp) } }
                 }
             }
-            val startOnline = { main.postDelayed({ if (state == State.LISTENING_COMMAND) listenOnline() }, 300L) }
+            val startOnline: () -> Unit = { main.postDelayed({ if (state == State.LISTENING_COMMAND) listenOnline() }, 300L) }
             if (followUp) startOnline() else say(wakePrompt(), then = startOnline)
         }
     }
