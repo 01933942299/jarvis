@@ -271,7 +271,7 @@ class JarvisAccessibilityService : AccessibilityService() {
             return false
         }
         val finishedInTime = pending.finished.await(durationMs + 3000, TimeUnit.MILLISECONDS)
-        synchronized(gestureLock) {
+        return synchronized(gestureLock) {
             if (!finishedInTime && activeGesture === pending) {
                 activeGesture = null
                 pending.completed = true
